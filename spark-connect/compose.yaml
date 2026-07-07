@@ -7,12 +7,6 @@ services:
     ports:
       - "15002:15002"
       - "4040:4040"
-    cap_add:
-      - SYS_ADMIN
-    devices:
-      - /dev/fuse:/dev/fuse
-    security_opt:
-      - apparmor:unconfined
     env_file:
       - .env
     command: >
