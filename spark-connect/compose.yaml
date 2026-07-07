@@ -1,0 +1,75 @@
+services:
+  spark:
+    container_name: spark
+    build:
+      context: .
+      dockerfile: Dockerfile.spark
+    ports:
+      - "15002:15002"
+      - "4040:4040"
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse:/dev/fuse
+    security_opt:
+      - apparmor:unconfined
+    env_file:
+      - .env
+    command: >
+      bash -c '
+      hf-mount
+      --no-disk-cache
+      bucket ${BUCKET} /mnt/data &
+      sleep 10 &&
+      /opt/spark/sbin/start-connect-server.sh
+      --conf spark.jars.ivy=/opt/spark/.ivy2
+      --packages io.delta:delta-spark_2.13:4.3.0,io.delta:delta-storage:4.3.0
+      --master "local[*]"
+      --conf "spark.sql.shuffle.partitions=10"
+      --conf "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension"
+      --conf "spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog"
+      --conf "spark.sql.catalogImplementation=hive"
+      --conf "spark.sql.warehouse.dir=/mnt/data/lakehouse"
+      --conf "spark.hadoop.javax.jdo.option.ConnectionURL=jdbc:${POSTGRES_URI}"
+      --conf "spark.hadoop.javax.jdo.option.ConnectionUserName=${POSTGRES_USER}"
+      --conf "spark.hadoop.javax.jdo.option.ConnectionPassword=${POSTGRES_PASS}"
+      --conf "spark.hadoop.javax.jdo.option.ConnectionDriverName=org.postgresql.Driver"
+      --conf "spark.hadoop.datanucleus.autoCreateSchema=true"
+      --conf "spark.hadoop.datanucleus.autoCreateTables=true"
+      --conf "spark.hadoop.hive.metastore.schema.verification=false"
+      
+      '
+    # --conf "spark.hadoop.fs.s3a.endpoint=${S3_ENDPOINT}"
+    # --conf "spark.hadoop.fs.s3a.endpoint.region=${S3_REGION}"
+    # --conf "spark.hadoop.fs.s3a.access.key=${S3_ACCESS_KEY}"
+    # --conf "spark.hadoop.fs.s3a.secret.key=${S3_SECRET_KEY}"
+    # --conf "spark.hadoop.fs.s3a.path.style.access=true"
+    # --conf "spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem"
+    # --conf "spark.hadoop.fs.s3a.create.performance=true"
+    # --conf "spark.hadoop.fs.s3a.directory.marker.retention=keep"
+    # --conf "spark.hadoop.fs.s3a.fast.upload=true"
+    # --conf "spark.hadoop.fs.s3a.retry.limit=20"
+    # --conf "spark.hadoop.fs.s3a.retry.interval=300000ms"
+    # --conf "spark.hadoop.fs.s3a.multipart.size=1073741824"
+    # --conf "spark.hadoop.fs.s3a.multipart.threshold=1073741824"
+    # --conf "spark.hadoop.fs.s3a.connection.maximum=4"
+    # --conf "spark.hadoop.fs.s3a.threads.max=2"
+    restart: unless-stopped
+    networks:
+      - spark_network
+
+  cloudflared:
+    container_name: cloudflared
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    env_file: 
+      - .env
+    depends_on:
+      - spark
+    networks:
+      - spark_network
+
+networks:
+  spark_network:
+    name: spark_network
+    driver: bridge

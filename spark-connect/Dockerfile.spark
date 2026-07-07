@@ -1,0 +1,21 @@
+FROM spark:4.1.2-scala2.13-java21-python3-ubuntu
+
+USER root
+
+RUN apt-get update && apt-get install -y fuse3 curl && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN curl -L https://github.com/huggingface/hf-mount/releases/download/v0.8.0/hf-mount-fuse-x86_64-linux -o /usr/local/bin/hf-mount && \
+    chmod +x /usr/local/bin/hf-mount
+
+RUN curl -L https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.12/postgresql-42.7.12.jar -o /opt/spark/jars/postgresql-42.7.12.jar
+
+RUN mkdir -p /mnt/data /opt/spark/.ivy2
+
+RUN /opt/spark/bin/spark-submit \
+    --conf spark.jars.ivy=/opt/spark/.ivy2 \
+    --packages io.delta:delta-spark_2.13:4.3.0,io.delta:delta-storage:4.3.0 \
+    --class org.apache.spark.examples.SparkPi \
+    /opt/spark/examples/jars/spark-examples_2.13-4.1.2.jar 1
+
+WORKDIR /opt/spark
