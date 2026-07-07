@@ -1,0 +1,46 @@
+from boto3.s3.transfer import TransferConfig
+import time
+import random
+import boto3
+from botocore.exceptions import ClientError
+
+transfer_config = TransferConfig(
+    multipart_chunksize=536870912,
+    multipart_threshold=536870912,
+    use_threads=False
+)
+
+s3_client = boto3.client('s3', endpoint_url='https://your-custom-s3.com')
+
+def execute_s3_with_retry(operation, *args, **kwargs):
+    """Executes an S3 operation, catching 429 errors mid-flight with jittered backoff."""
+    max_retries = 8
+    base_delay = 1.0  # Start with a 1-second delay
+    max_delay = 30.0  # Caps the maximum delay time
+    
+    for attempt in range(max_retries):
+        try:
+            # Execute the passed boto3 function (e.g., s3_client.put_object)
+            return operation(*args, **kwargs)
+            
+        except ClientError as e:
+            error_code = e.response.get('Error', {}).get('Code', '')
+            status_code = e.response.get('ResponseMetadata', {}).get('HTTPStatusCode', 0)
+            
+            # Catch standard S3 'SlowDown' or custom HTTP 429/503 statuses
+            if status_code in [429, 503] or error_code in ['SlowDown', 'Throttling']:
+                if attempt == max_retries - 1:
+                    raise e  # Crash out if we exceeded max attempts
+                
+                # Full Jitter formula: sleep = random_between(0, min(max_delay, base * 2^attempt))
+                calculated_delay = min(max_delay, base_delay * (2 ** attempt))
+                jittered_delay = random.uniform(0, calculated_delay)
+                
+                print(f"[429 Limited] Mid-operation failure. Retrying in {jittered_delay:.2f}s...")
+                time.sleep(jittered_delay)
+            else:
+                # If it's a 404, 403, etc., do not retry; raise immediately.
+                raise e
+
+# Example Usage inside your processing loop:
+# execute_s3_with_retry(s3_client.put_object, Bucket='my-bucket', Key='file.txt', Body=b'data')

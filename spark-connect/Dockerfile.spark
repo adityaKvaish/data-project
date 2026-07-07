@@ -5,10 +5,16 @@ USER root
 RUN apt-get update && apt-get install -y curl nfs-common && \
     rm -rf /var/lib/apt/lists/*
 
-RUN curl -L https://github.com/huggingface/hf-mount/releases/download/v0.8.0/hf-mount-nfs-x86_64-linux -o /usr/local/bin/hf-mount && \
+RUN curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+        -o /usr/local/bin/cloudflared && \
+    chmod +x /usr/local/bin/cloudflared
+
+RUN curl -L https://github.com/huggingface/hf-mount/releases/download/v0.8.0/hf-mount-nfs-x86_64-linux \
+        -o /usr/local/bin/hf-mount && \
     chmod +x /usr/local/bin/hf-mount
 
-RUN curl -L https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.12/postgresql-42.7.12.jar -o /opt/spark/jars/postgresql-42.7.12.jar
+RUN curl -L https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.12/postgresql-42.7.12.jar \
+        -o /opt/spark/jars/postgresql-42.7.12.jar
 
 RUN mkdir -p /mnt/data /opt/spark/.ivy2
 
