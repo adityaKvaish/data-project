@@ -9,8 +9,6 @@ RUN curl -L https://github.com/cloudflare/cloudflared/releases/latest/download/c
         -o /usr/local/bin/cloudflared && \
     chmod +x /usr/local/bin/cloudflared
 
-RUN curl -L https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz | tar -xvzf - -C /usr/local/bin
-
 RUN curl -L https://github.com/huggingface/hf-mount/releases/download/v0.8.0/hf-mount-nfs-x86_64-linux \
         -o /usr/local/bin/hf-mount && \
     chmod +x /usr/local/bin/hf-mount

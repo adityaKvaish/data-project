@@ -13,7 +13,6 @@ AUTH_RESPONSE=$(curl -s -X POST "https://us.infisical.com/api/v1/auth/universal-
 TOKEN=$(jq -r '.accessToken' <<< "$AUTH_RESPONSE")
 
 SECRETS_RESPONSE=$(curl -s -G 'https://us.infisical.com/api/v4/secrets?secretPath=%2Fspark-connect-server&viewSecretValue=true&expandSecretReferences=false&includeImports=true&projectId=14165472-b47f-4527-b666-0bb7795200ef&environment=dev' \
- \
   -H "Authorization: Bearer ${TOKEN}")
 
 SECRET_KEYS=$(jq -r '.secrets[].secretKey' <<< "$SECRETS_RESPONSE")
@@ -25,29 +24,9 @@ else
   echo "WARNING: No secrets found."
 fi
 
-cat << EOF > policy.json
-{
-  "on_tcp_connect": [
-    {
-      "actions": [
-        {
-          "type": "restrict-ips",
-          "config": {
-            "enforce": true,
-            "ip_policies": [
-              "${NGROK_IP_POLICY}"
-            ]
-          }
-        }
-      ]
-    }
-  ]
-}
-EOF
-
+ifconfig
 hf-mount --no-disk-cache bucket "${BUCKET}" /mnt/data &
-cloudflared service install "${TUNNEL_TOKEN}" &
-ngrok tcp 15002 --traffic-policy-file policy.json --log=stdout &
+cloudflared service install "${TUNNEL_TOKEN}" 
 sleep 10
 
 exec /opt/spark/sbin/start-connect-server.sh \
