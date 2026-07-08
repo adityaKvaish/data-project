@@ -9,6 +9,8 @@ services:
       - "4040:4040"
     env_file:
       - .env
+    cap_add:
+      - SYS_ADMIN
     command: >
       bash -c '
       hf-mount

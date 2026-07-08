@@ -1,7 +1,7 @@
 from pyspark.sql import SparkSession
 
 # 1. Connect to Spark Connect
-spark = SparkSession.builder.remote("sc://localhost:15002").getOrCreate()
+spark = SparkSession.builder.remote("sc://0.tcp.in.ngrok.io:15572").getOrCreate()
 
 # --- SCHEMA MANAGEMENT ---
 target_schema = "test1"
