@@ -25,11 +25,12 @@ else
 fi
 
 ifconfig
-hf-mount --no-disk-cache bucket "${BUCKET}" /mnt/data &
-cloudflared service install "${TUNNEL_TOKEN}" 
-sleep 10
+hf-mount --no-disk-cache bucket "${BUCKET}" /mnt/data >/dev/null 2>&1 &
+cloudflared service install "${TUNNEL_TOKEN}" >/dev/null 2>&1
+sleep 4
 
 exec /opt/spark/sbin/start-connect-server.sh \
+  --conf spark.log.level=ERROR >/dev/null 2>&1 \
   --conf spark.jars.ivy=/opt/spark/.ivy2 \
   --packages io.delta:delta-spark_2.13:4.3.0,io.delta:delta-storage:4.3.0 \
   --master "local[*]" \
